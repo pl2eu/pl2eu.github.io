@@ -776,7 +776,11 @@ function renderPR() {
       <td class="num">${r.years == null ? ND : esc(nf1.format(r.years))}</td>
       <td>${r.checked ? cnt(r.counts) : ND}</td>
       <td class="early">${r.early ? earlyHtml(r.early) : ND}</td>
-      <td class="absc">${(() => { const a = absOf(r.c); if (!txt(a.binding) && num(a.max_abroad_days_per_year) == null) return r.abs ? `<small>${esc(r.abs)}</small>` : ND; return `${num(a.max_abroad_days_per_year) != null ? `<b>${nf.format(a.max_abroad_days_per_year)} дн. в год</b>` : ''}${num(a.max_single_days) != null ? `<small>подряд до ${nf.format(a.max_single_days)} дн.</small>` : ''}${txt(a.binding) ? `<small>${esc(txt(a.binding))}</small>` : ''}${a.verified_at || a.verified === true ? '' : '<small>проверка идёт</small>'}`; })()}</td>
+      <td class="absc">${(() => { const a = absOf(r.c), yr = num(a.max_abroad_days_per_year), one = num(a.max_single_days), bind = txt(a.binding);
+        if (!bind && yr == null) return r.abs ? `<small>${esc(r.abs)}</small>` : ND;
+        const head = `${yr != null ? `<b>${nf.format(yr)} дн. в год</b>` : ''}${one != null ? `<small>подряд до ${nf.format(one)} дн.</small>` : ''}`;
+        const first = bind ? bind.split(/(?<=[.;])\s/)[0] : '', lead = first.length > 170 ? first.slice(0, 168).trimEnd() + '…' : first;
+        return `${head}${!head && lead ? `<small>${esc(lead)}</small>` : ''}${bind && (head || lead !== bind) ? `<details><summary>самое жёсткое правило</summary><small>${esc(bind)}</small></details>` : ''}${a.verified_at || a.verified === true ? '' : '<small>проверка идёт</small>'}`; })()}</td>
       <td>${show(r.lang)}</td>
       <td>${r.cond ? esc(r.cond) : ND}</td>
       <td>${r.cit == null ? ND : esc(nf1.format(r.cit)) + ' ' + plural(r.cit, 'год', 'года', 'лет')}${r.ren ? `<small>отказ от гражданства РФ: ${esc(r.ren)}</small>` : ''}</td>
