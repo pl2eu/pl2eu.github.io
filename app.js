@@ -501,7 +501,7 @@ function priceBlock(c) {
     line(`Покупка, м²: ${esc(cap)}`, b.capital, ''), line(`Покупка, м²: ${esc(cap)}, центр`, b.capital_center, ''), line(`Покупка, м²: ${esc(sec)}`, b.second, '')].join('');
   if (!rows) return '';
   return `<div class="panel absb"><h3>Цены жилья: несколько источников</h3>
-    <p class="muted">Квартира с одной спальней, долгий срок, без коммунальных. Рабочая оценка опирается на порталы объявлений и статистику; Numbeo показан для сравнения.${txt(p.checked_at) ? ` Собрано ${esc(dateRu(p.checked_at))}.` : ''}</p>
+    <p class="muted">Квартира с одной спальней, долгий срок, без коммунальных. Рабочая оценка опирается на порталы объявлений и статистику; Numbeo показан для сравнения.${txt(p.checked_at) ? ` Собрано ${esc(dateRu(p.checked_at))}.` : ''}${txt(p.verified_at) ? ` Источники перепроверены ${esc(dateRu(p.verified_at))}.` : ' Перепроверка источников идёт.'}</p>
     <div class="tw"><table class="fct abst"><thead><tr><th>Что</th><th>Рабочая оценка</th><th>Numbeo</th><th>Уверенность</th><th>На чём основано</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${num(r.utilities_month_eur) != null ? `<p class="muted">Коммунальные: около ${eur(r.utilities_month_eur)} в месяц.</p>` : ''}
     ${txt(p.diff) ? `<p class="muted">Что изменилось: ${esc(txt(p.diff))}</p>` : ''}</div>`;
