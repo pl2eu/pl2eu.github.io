@@ -262,16 +262,7 @@ function renderRating() {
   const groupsPresent = GROUPS.filter(([g]) => full().some(c => c.group === g));
   const optg = (label, keys) => `<optgroup label="${label}">${keys.map(k => `<option value="${k}"${R.sort === k ? ' selected' : ''}>${esc(METRICS[k].label)}</option>`).join('')}</optgroup>`;
   app.innerHTML = `
-  <section class="intro">
-    <h1>Куда переезжать: страны по возрастанию сложности</h1>
-    <p class="lead">Гражданин РФ, самозанятый (ИП), работает удалённо по контракту, доход ${BASE_TXT} в год.${pendingAll() ? ` Пересчёт сумм на ${BASE_TXT} идёт: готово ${meta.base_100k} из ${have} стран, остальные помечены.` : ''} Два сценария: действующий ВНЖ страны ЕС или Шенгена есть либо его нет. Сейчас показан
-      <b>«${esc(SCEN[scen])}»</b>, переключатель вверху. Исследование сделано с позиции живущего в Польше: «консульство в стране проживания» проверялось для Варшавы. ${have ? `Карточек готово: ${have}${stubs.length ? `, ещё ${stubs.length} в работе` : ''}.` : ''}</p>
-    <div class="legend" aria-label="Шкала баллов">
-      <span class="legend-t">Шкала:</span>
-      ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => chip(n, 'sc-sm')).join('')}
-      <span class="legend-t">1 легко … 10 закрыто</span>
-    </div>
-  </section>
+  <h1 class="vh">Куда переезжать: страны по возрастанию сложности</h1>
   ${have ? `
   <section class="controls" aria-label="Настройки рейтинга">
     <div class="ctl">
@@ -976,6 +967,57 @@ function openSheet(code, j) {
   }).catch(() => { const b = $('.sheet-b', sheet); if (b) b.innerHTML = `<p>Журнал «${esc(name)}» ещё не собран.</p>`; });
 }
 function closeSheet() { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
+// Окно «Для кого этот расчёт»: профиль, сценарий и шкала. Открывается само один раз, потом по «?» в шапке.
+const about = $('#about'), aboutBtn = $('#about-btn');
+const aboutOpen = () => !!about && about.hasAttribute('open');
+let aboutAuto = false;       // окно открылось само: после закрытия один раз подсветить «?»
+function openAbout(auto) {
+  if (!about || aboutOpen()) return;
+  aboutAuto = !!auto;
+  const have = full().length, stubs = cards.filter(c => c._stub).length;
+  const pick = (s, label) => `<button type="button" data-scen="${s}" aria-pressed="${scen === s}">${label}</button>`;
+  about.innerHTML = `
+    <header class="about-h"><h2 id="about-t" tabindex="-1">Для кого этот расчёт</h2><button type="button" class="x" data-about-close="1" aria-label="Закрыть">×</button></header>
+    <div class="about-b">
+      <div class="about-pick" role="group" aria-labelledby="about-q">
+        <p class="about-q" id="about-q">У вас есть действующий ВНЖ страны ЕС или Шенгена?</p>
+        <div class="about-row">${pick('s1', 'Есть ВНЖ')}${pick('s2', 'Нет ВНЖ')}</div>
+        <small>Два сценария, показан выбранный. Переключатель есть и в шапке.</small>
+      </div>
+      <h3>Остальные условия расчёта</h3>
+      <dl class="about-who">
+        <div><dt>Гражданство</dt><dd>РФ</dd></div>
+        <div><dt>Работа</dt><dd>самозанятый (ИП), удалённо по контракту</dd></div>
+        <div><dt>Доход</dt><dd>${BASE_TXT} в год${pendingAll() ? `<small>Пересчёт сумм на ${BASE_TXT} идёт: готово ${esc(meta.base_100k)} из ${have} стран, остальные помечены.</small>` : ''}</dd></div>
+        <div><dt>Живёт</dt><dd>в Польше<small>«Консульство в стране проживания» проверялось для Варшавы.</small></dd></div>
+      </dl>
+      <h3>Балл сложности</h3>
+      <div class="legend" role="img" aria-label="Шкала от 1 до 10: 1 — легко, 10 — закрыто">
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => chip(n, 'sc-sm')).join('')}
+        <span class="legend-t">1 легко … 10 закрыто</span>
+      </div>
+      ${have ? `<p class="about-n">Стран в рейтинге: ${have}${stubs ? `, ещё ${stubs} в работе` : ''}.</p>` : ''}
+    </div>
+    <footer class="about-f"><button type="button" class="btn btn-main" data-about-close="1">Готово</button></footer>`;
+  if (typeof about.showModal === 'function') { try { about.showModal(); } catch (e) { about.setAttribute('open', ''); } }
+  else about.setAttribute('open', '');
+  const t = $('#about-t'); if (t) t.focus();
+}
+function closeAbout() {      // кнопка, фон, Esc: любое закрытие считается просмотром
+  if (!aboutOpen()) return;
+  if (typeof about.close === 'function') about.close();
+  else { about.removeAttribute('open'); aboutClosed(); }
+}
+function aboutClosed() {
+  store.set('pe.about', 1);
+  aboutBtn.focus({preventScroll: true});
+  if (aboutAuto) { aboutAuto = false; aboutBtn.classList.add('ping'); setTimeout(() => aboutBtn.classList.remove('ping'), 2000); }
+}
+if (about) {
+  about.addEventListener('close', aboutClosed);
+  about.addEventListener('click', e => { if (e.target === about) closeAbout(); });   // клик по фону
+}
+
 function showInJournal(j) {
   const d = $('#d-journal'), body = $('#journal-body');
   if (!d || !body) return;
@@ -1004,7 +1046,7 @@ function route(keepScroll) {
   else if (name === 'factcheck') renderFactcheck();
   else renderCountry(byCode[name]);
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
-  $$('.scen button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scen === scen)));
+  $$('[data-scen]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scen === scen)));
   document.title = name === 'rating' ? 'Переезд в Европу из Польши' : name === 'compare' ? 'Сравнение · Переезд в Европу из Польши' : name === 'general' ? 'Общие правила · Переезд в Европу из Польши' : name === 'report' ? 'Итоговый отчёт · Переезд в Европу из Польши' : name === 'pr' ? 'Пути к ПМЖ · Переезд в Европу из Польши' : name === 'factcheck' ? 'Проверка фактов · Переезд в Европу из Польши' : `${byCode[name].name} · Переезд в Европу из Польши`;
   renderBar();
   window.scrollTo({top: keepScroll ? y : 0, behavior: 'instant'});
@@ -1045,6 +1087,8 @@ document.addEventListener('click', e => {
   }
   else if (t.classList.contains('jref')) { openSheet(d.c, d.j); }
   else if (d.close) closeSheet();
+  else if (t.id === 'about-btn') openAbout(false);
+  else if (d.aboutClose) closeAbout();
   else if (d.injournal) {
     const code = d.injournal, j = d.j;
     closeSheet();
@@ -1060,7 +1104,10 @@ document.addEventListener('change', e => {
   else if (t.id === 'cmp-add' && t.value) { toggleCompare(t.value); route(true); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'r-q') { R.q = e.target.value; renderRatingList(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return;
+  if (!aboutOpen()) closeSheet();                                    // модальное окно «?» браузер закрывает по Esc сам
+  else if (typeof about.showModal !== 'function') closeAbout();      // старый браузер без <dialog>
+});
 window.addEventListener('hashchange', () => route(false));
 
 const top = $('.top');
@@ -1076,6 +1123,7 @@ Promise.all([
   byCode = Object.fromEntries(cards.map(x => [x.code, x]));
   meta = obj(m);
   route(false);
+  if (!store.get('pe.about', 0)) openAbout(true);      // первый заход: один раз, на любой странице
 }).catch(err => {
   app.innerHTML = `<section class="empty"><h2>Данные не загрузились</h2><p>Не удалось прочитать data/cards.json (${esc(err.message)}). Если сайт открыт с диска как файл, запустите его через <code>python3 -m http.server</code> в папке site/dist.</p></section>`;
 });
